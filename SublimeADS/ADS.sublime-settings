@@ -1,0 +1,11 @@
+{
+    // Path to the target BibTeX file that selected entries are appended to.
+    // Set interactively via the "ADS: Set Target BibTeX File" command.
+    "bibtex_file": "",
+
+    // Python interpreter used to run ads_backend.py. It must have the `ads`
+    // package installed and an ADS API token available (ADS_DEV_KEY env var
+    // or ~/.ads/dev_key). Use an absolute path if "python3" is not on PATH,
+    // e.g. "/usr/local/bin/python3" or a virtualenv's python.
+    "python_path": "python3"
+}

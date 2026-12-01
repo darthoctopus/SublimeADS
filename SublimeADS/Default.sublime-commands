@@ -1,0 +1,10 @@
+[
+    {
+        "caption": "ADS: Set Target BibTeX File",
+        "command": "ads_set_bibtex_file"
+    },
+    {
+        "caption": "ADS: Search",
+        "command": "ads_search"
+    }
+]
