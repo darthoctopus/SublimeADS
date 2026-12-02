@@ -92,6 +92,13 @@ def _find_bib_files(base_dir):
     return sorted(found)
 
 
+class AdsAppendTextCommand(sublime_plugin.TextCommand):
+    """Insert text at the end of the view (used to append BibTeX to a buffer)."""
+
+    def run(self, edit, text):
+        self.view.insert(edit, self.view.size(), text)
+
+
 class AdsSetBibtexFileCommand(sublime_plugin.WindowCommand):
     """Configure the target .bib file between queries.
 
@@ -214,7 +221,16 @@ class AdsSearchCommand(sublime_plugin.WindowCommand):
     def _on_pick(self, index):
         if index < 0:
             return
-        bibtex_file = _settings().get("bibtex_file", "")
+        # If the active file is itself a .bib file, write there; otherwise use
+        # the configured target file.
+        view = self.window.active_view()
+        active_file = view.file_name() if view else None
+        self.target_view = None
+        if active_file and active_file.lower().endswith(".bib"):
+            bibtex_file = active_file
+            self.target_view = view  # append into the live buffer
+        else:
+            bibtex_file = _settings().get("bibtex_file", "")
         if not bibtex_file:
             sublime.error_message(
                 "No target BibTeX file set.\n"
@@ -231,7 +247,10 @@ class AdsSearchCommand(sublime_plugin.WindowCommand):
                     "ADS export failed:\n%s" % result.get("error")
                 )
                 return
-            self._append_bibtex(bibtex_file, result["bibtex"])
+            if self.target_view is not None:
+                self._append_to_view(self.target_view, result["bibtex"])
+            else:
+                self._append_bibtex(bibtex_file, result["bibtex"])
 
         _run_backend(["export", r["bibcode"], self._make_key(r)], on_bibtex)
 
@@ -255,6 +274,13 @@ class AdsSearchCommand(sublime_plugin.WindowCommand):
                 first_word = words[0]
         clean = lambda s: re.sub(r"[^A-Za-z0-9]", "", s)
         return "%s_%s_%s" % (clean(surname), clean(first_word), r["year"] or "nd")
+
+    def _append_to_view(self, view, bibtex):
+        sep = "\n\n" if view.size() > 0 else ""
+        view.run_command(
+            "ads_append_text", {"text": sep + bibtex.rstrip() + "\n"}
+        )
+        sublime.status_message("ADS: appended BibTeX to current buffer.")
 
     def _append_bibtex(self, path, bibtex):
         try:
